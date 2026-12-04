@@ -1,0 +1,41 @@
+VENDOR = "Microchip"
+NAME = "PIC32CM JH01 Curiosity Nano"
+CIRCUITPY_CREATOR_ID = 0x04D8
+CIRCUITPY_CREATION_ID = 0x2958
+CIRCUITPY_BUILD_EXTENSIONS = ["hex", "bin"]
+CIRCUITPY_ULAB = false
+
+DISABLED_MODULES = [
+    "aesio",
+    "async_spi",
+    "bitbangio",
+    "bitmapfilter",
+    "bitmaptools",
+    "busdisplay",
+    "codeop",
+    "displayio",
+    "epaperdisplay",
+    "fontio",
+    "fourwire",
+    "framebufferio",
+    "getpass",
+    "gifio",
+    "hashlib",
+    "hmac",
+    "i2cdisplaybus",
+    "jpegio",
+    "keypad",
+    "keypad_demux",
+    "lvfontio",
+    "msgpack",
+    "onewireio",
+    "rainbowio",
+    "rotaryio",
+    "sdcardio",
+    "sharpdisplay",
+    "terminalio",
+    "tilepalettemapper",
+    "touchio",
+    "vectorio",
+    "zlib",
+]

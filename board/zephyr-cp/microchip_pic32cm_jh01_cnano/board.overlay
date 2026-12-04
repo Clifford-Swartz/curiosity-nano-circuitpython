@@ -1,0 +1,115 @@
+#include <zephyr/dt-bindings/i2c/i2c.h>
+/*
+ * Copyright (c) 2026 Clifford Swartz
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * CircuitPython (zephyr-cp) devicetree overlay for Microchip
+ * PIC32CM JH01 Curiosity Nano+ Touch (EV29G58A / PIC32CM5164JH01048).
+ *
+ * Pinout verified against Microchip DS70005552C p.20 schematic:
+ *   - nEDBG VCOM Console : SERCOM1 PA00 (TX) / PA01 (RX)  [base DTS]
+ *   - Curiosity Nano I2C : SERCOM0 PA08 (SDA) / PA09 (SCL) [2.2k pull-ups]
+ *   - Curiosity Nano SPI : SERCOM2 PA12 (MOSI) / PA13 (SCK) / PA15 (MISO)
+ *   - User LED0          : PA19 (active-low)               [base DTS]
+ *   - User SW0           : PA27 (active-low, pull-up)      [base DTS]
+ */
+
+/* No app.overlay because PIC32CM5164JH01048 has no USB device peripheral. */
+
+/ {
+	chosen {
+		zephyr,code-partition = &code_partition;
+	};
+};
+
+/* Keep button0 node for board.SW0 pin generation without gpio-keys overhead */
+&{/buttons} {
+	status = "disabled";
+};
+
+&flash0 {
+	/delete-node/ partitions;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		/* Direct 0x00000000 boot for drag-and-drop nEDBG .hex flashing */
+		code_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "code";
+			reg = <0x00000000 DT_SIZE_K(448)>;
+		};
+
+		/* 64 KB internal flash CIRCUITPY filesystem (0x70000..0x80000) */
+		fatfs_partition: partition@70000 {
+			compatible = "zephyr,mapped-partition";
+			label = "filesystem";
+			reg = <0x00070000 DT_SIZE_K(64)>;
+		};
+
+		/* 8 KB Data Flash reserved for NVM / settings */
+		storage_partition: partition@400000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x00400000 DT_SIZE_K(8)>;
+		};
+	};
+};
+
+&pinctrl {
+	sercom0_i2c_default: sercom0_i2c_default {
+		group1 {
+			pinmux = <PA8C_SERCOM0_PAD0>,  /* SDA */
+				 <PA9C_SERCOM0_PAD1>;  /* SCL */
+		};
+	};
+
+	sercom2_spi_default: sercom2_spi_default {
+		group1 {
+			pinmux = <PA12C_SERCOM2_PAD0>, /* MOSI */
+				 <PA13C_SERCOM2_PAD1>, /* SCK  */
+				 <PA15C_SERCOM2_PAD3>; /* MISO */
+		};
+	};
+};
+
+&clock {
+	gclkperiph {
+		sercom0 {
+			subsystem = <CLOCK_MCHP_GCLKPERIPH_ID_SERCOM0_CORE>;
+			gclkperiph-src = "gclk0";
+			gclkperiph-en = <1>;
+		};
+
+		sercom2 {
+			subsystem = <CLOCK_MCHP_GCLKPERIPH_ID_SERCOM2_CORE>;
+			gclkperiph-src = "gclk0";
+			gclkperiph-en = <1>;
+		};
+	};
+};
+
+/* Curiosity Nano Standard I2C bus (Explorer board sensors, OLED, EEPROM) */
+&sercom0 {
+	compatible = "microchip,sercom-g1-i2c";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&sercom0_i2c_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+/* Curiosity Nano Standard SPI bus (Explorer DAC, mikroBUS) */
+&sercom2 {
+	compatible = "microchip,sercom-g1-spi";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	dipo = <3>; /* PAD3 = PA15 MISO */
+	dopo = <0>; /* PAD0 = PA12 MOSI, PAD1 = PA13 SCK */
+	pinctrl-0 = <&sercom2_spi_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
