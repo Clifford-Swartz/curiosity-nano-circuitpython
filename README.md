@@ -1,63 +1,63 @@
 # CircuitPython 11 for Microchip Curiosity Nano + Explorer (EV58G97A)
 
-Two working **CircuitPython 11** board ports spanning two completely different Microchip 32-bit MCU families — sharing **one zero-dependency, port-agnostic Curiosity Nano Explorer (`EV58G97A`) Python library** with **0 lines changed** between targets:
+Turnkey **CircuitPython 11** firmware images for two Microchip 32-bit Curiosity Nano families — **with the full Curiosity Nano Explorer (`EV58G97A`, DS50003716B) driver suite frozen directly into Flash ROM on both boards** (zero file copying, zero external libraries, zero-argument `CuriosityNanoExplorer()`):
 
-| Board | MCU | Core / Memory | CircuitPython Port | Flash Used | Free RAM (Boot) | Flashable Binary |
+| Board | MCU | Core / Memory | CircuitPython Port | Flash Used | Free Python Heap (After Explorer Init) | Flashable Binary (Explorer Built-In) |
 |---|---|---|---|---|---|---|
-| **SAM E51 Curiosity Nano** (`EV76S68A`) | `ATSAME51J20A` | Cortex-M4F @ 120 MHz · 1 MB Flash / 256 KB SRAM | `ports/atmel-samd` | 565 KB / 760 KB (+ 256 KB `CIRCUITPY`) | ~246 KB | [`circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) |
-| **PIC32CM JH01 Curiosity Nano+ Touch** (`EV29G58A`) | `PIC32CM5164JH01048` | Cortex-M0+ @ 48 MHz · 512 KB Flash / 64 KB SRAM | `ports/zephyr-cp` | 278.7 KB / 448 KB (+ 64 KB `CIRCUITPY`) | 36.9 KB Python heap | [`circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex) |
+| **SAM E51 Curiosity Nano** (`EV76S68A`) | `ATSAME51J20A` | Cortex-M4F @ 120 MHz · 1 MB / 256 KB | `ports/atmel-samd` | 568.3 KB / 760 KB (+ 256 KB `CIRCUITPY`) | **205.4 KB** | [`circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) |
+| **PIC32CM JH01 Curiosity Nano+ Touch** (`EV29G58A`) | `PIC32CM5164JH01048` | Cortex-M0+ @ 48 MHz · 512 KB / 64 KB | `ports/zephyr-cp` | 294.5 KB / 448 KB (+ 64 KB `CIRCUITPY`) | **30.5 KB** | [`circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex) |
 
-Both binaries boot straight from `0x00000000` (drag-and-drop `.hex` onto the stock `CURIOSITY` nEDBG mass-storage drive), open the CircuitPython REPL over the stock nEDBG Virtual COM Port (115200 8N1), mount an internal flash `CIRCUITPY` filesystem, and drive the **Curiosity Nano Explorer (`EV58G97A`)** over standard Curiosity Nano I²C/SPI pins using the exact same [`curiosity_nano_explorer.py`](lib/curiosity_nano_explorer.py).
+Both firmwares:
+- Boot directly from `0x00000000` (drag-and-drop `.hex` onto the stock `CURIOSITY` nEDBG mass-storage drive).
+- Open the CircuitPython 11 REPL over the stock nEDBG Virtual COM Port (`115200 8N1`).
+- Expose the full Curiosity Nano 48-pin edge connector (`SDA`, `SCL`, `MOSI`, `MISO`, `SCK`, `CS1–CS3`, `A0–A2`, `PWM1–PWM3`, `INT1–INT3`, `RST1–RST3`, `TX`, `RX`, `LED0`, `SW0`, `PAxx`/`PBxx`).
+- Freeze [`curiosity_nano_explorer`](lib/curiosity_nano_explorer.py) straight into Flash ROM so `import curiosity_nano_explorer` works immediately out of the box with ~0 RAM overhead and **0 lines changed** between `SAM E51` and `PIC32CM JH01`.
 
 ## Live Simulated Hardware Verification
 
-Both firmware builds were booted and exercised end-to-end against simulated `ATSAME51J20A` and `PIC32CM5164JH01048` hardware with virtual Explorer I²C peripherals (`MCP9808` temperature sensor with live thermal injection, `AT24CM02` 2 Mb EEPROM read/write verification, and `SSD1306` 128×64 OLED framebuffer capture):
+Both firmware images were booted fresh (zero files uploaded) against simulated `ATSAME51J20A` and `PIC32CM5164JH01048` hardware with virtual Explorer I²C peripherals (`MCP9808` live thermal injection, `AT24CM02` EEPROM R/W, and `SSD1306` 128×64 OLED framebuffer capture):
 
 | SAM E51 (`EV76S68A` · `ports/atmel-samd`) | PIC32CM JH01 (`EV29G58A` · `ports/zephyr-cp`) |
 |---|---|
 | ![SAM E51 live OLED capture](dist/oled_sim_capture.png) | ![PIC32CM JH01 live OLED capture](dist/oled_sim_capture_pic32cm_jh01.png) |
 
-## Quick Start (Hardware)
+## Quick Start (Single-File Flash, Both Boards)
 
-### 1. SAM E51 Curiosity Nano (`EV76S68A`)
-1. Plug the board in via the nEDBG Micro-USB port.
-2. Drag and drop [`dist/circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) onto the `CURIOSITY` drive (no external debugger or UF2 bootloader required).
-   - *(Optional: if you use an Adafruit UF2 bootloader at `0x00000000`, flash [`dist/circuitpython-same51-cnano-uf2.uf2`](dist/circuitpython-same51-cnano-uf2.uf2) instead.)*
-3. Open a serial terminal at **115200 8N1** on the nEDBG Virtual COM port (`SERCOM5`, `PB16`/`PB17`) and press any key to enter the CircuitPython REPL.
-4. `curiosity_nano_explorer` is already frozen into the SAM E51 firmware — run `import curiosity_nano_explorer` immediately, or copy [`examples/explorer_demo.py`](examples/explorer_demo.py) as `code.py`.
-
-### 2. PIC32CM JH01 Curiosity Nano+ Touch (`EV29G58A`)
-1. Plug the board in via the nEDBG Micro-USB port (`J18`).
-2. Drag and drop [`dist/circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex) onto the `CURIOSITY` drive (or flash with MPLAB IPE / `pyocd`).
-3. Open a serial terminal at **115200 8N1** on the nEDBG Virtual COM port (`SERCOM1`, `PA00`/`PA01`).
-4. Copy the precompiled [`dist/curiosity_nano_explorer.mpy`](dist/curiosity_nano_explorer.mpy) (`6.7 KB`) to `/lib/curiosity_nano_explorer.mpy` on the internal `CIRCUITPY` flash filesystem (precompiled `.mpy` avoids on-chip AST compilation inside the 64 KB SRAM budget).
-5. Run the exact same Python code:
+1. Seat either **SAM E51 Curiosity Nano (`EV76S68A`)** or **PIC32CM JH01 Curiosity Nano+ Touch (`EV29G58A`)** into the **Curiosity Nano Explorer (`EV58G97A`)** and plug in the Nano's nEDBG Micro-USB cable.
+2. Drag and drop the matching `.hex` onto the `CURIOSITY` drive:
+   - **SAM E51:** [`dist/circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) *(or [`dist/circuitpython-same51-cnano-uf2.uf2`](dist/circuitpython-same51-cnano-uf2.uf2) for UF2 bootloaders)*
+   - **PIC32CM JH01:** [`dist/circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex)
+3. Open a serial terminal at **115200 8N1** on the nEDBG Virtual COM port and press any key for the REPL.
+4. Run the Explorer immediately — no libraries to copy:
    ```python
    import curiosity_nano_explorer as cne
-   exp = cne.CuriosityNanoExplorer()
-   print("I2C:", [hex(a) for a in sorted(exp.detected_i2c)])
-   print("Temp:", exp.temp_sensor.temperature_c, "C")
-   exp.oled.text("HELLO MICROCHIP!", 0, 0)
-   exp.oled.show()
+   exp = cne.CuriosityNanoExplorer()   # auto-detects board.I2C() & probes Explorer
+   print(exp.probe_summary())
+   exp.demo()                          # live OLED + LED row + sensor/button dashboard
    ```
+   Or save [`examples/explorer_demo.py`](examples/explorer_demo.py) as `code.py` on `CIRCUITPY`.
 
-## Curiosity Nano Explorer (`EV58G97A`) Support
+## Built-In Curiosity Nano Explorer (`EV58G97A`) Coverage
 
-[`lib/curiosity_nano_explorer.py`](lib/curiosity_nano_explorer.py) has **zero external library dependencies** (includes a built-in 5×7 bitmap font) and implements drivers verified against Microchip **DS50003716B**:
+Every Explorer peripheral from Microchip **DS50003716B** is supported in [`lib/curiosity_nano_explorer.py`](lib/curiosity_nano_explorer.py) with **zero external dependencies** (built-in 5×7 font, frozen in Flash ROM on both boards, also shipped standalone as [`dist/curiosity_nano_explorer.mpy`](dist/curiosity_nano_explorer.mpy)):
 
-| Device | Interface / Address | Driver Class | Notes |
+| Explorer Peripheral | Interface / Address | API | Notes |
 |---|---|---|---|
-| **SSD1306** 128×64 OLED | I²C `0x3D` (or `0x3C`) | `SSD1306` | Built-in 5×7 font, `pixel`, `hline`, `text`, `fill`, `show` |
-| **MCP23008 #1** (8× Yellow LEDs) | I²C `0x25` | `MCP23008` | Active-low with `OLAT` shadow register |
-| **MCP23008 #2** (Joystick + 3 Buttons) | I²C `0x24` | `MCP23008` | 5-way joystick (`GP0–GP4`) + 3 tactile/touch buttons (`GP5–GP7`) |
-| **MCP9808** Temp Sensor | I²C `0x1C` | `MCP9808` | Signed 13-bit 0.0625 °C resolution |
-| **VCNL4200** Proximity & ALS | I²C `0x51` | `VCNL4200` | 16-bit proximity & ambient light |
-| **PAC1944** Quad Power Monitor | I²C `0x10` | `PAC1944` | Exact Explorer sense resistors (`51 / 0.075 / 0.050 / 0.220 Ω`) |
-| **AT24CM02** 2 Mb EEPROM | I²C `0x54–0x57` | `AT24CM02` | Full 18-bit addressing across 4 banks |
-| **ATECC608B** CryptoAuthentication | I²C `0x58` | `has_atecc608b` | Presence detection |
-| **MCP4821** 12-bit SPI DAC | SPI + CS | `MCP4821` | Drives on-board Class-D speaker amp |
-| **WS2812B** 8× RGB LED Strip | GPIO (`neopixel_write`) | `WS2812Strip` | Optional remappable GPIO pin |
-| **Potentiometer** | ADC (`analogio`) | `read_pot_volts()` | Optional remappable ADC pin |
+| **SSD1306** 128×64 OLED | I²C `0x3D` (or `0x3C`) | `exp.oled` (`SSD1306`) | Built-in 5×7 font, `fill`, `pixel`, `hline`, `vline`, `rect`, `text`, `show` |
+| **MCP23008 #1** (8× Yellow LEDs) | I²C `0x25` | `exp.set_led_row(mask)` | Active-low with `OLAT` shadow register |
+| **MCP23008 #2** (Joystick + Buttons/Touch) | I²C `0x24` | `exp.read_inputs()` | 5-way joystick (`GP0–GP4`) + 3× tactile / `MTCH1030` touch buttons (`GP5–GP7`) |
+| **MCP9808** Temp Sensor | I²C `0x1C` | `exp.temp_sensor.temperature_c` | Signed 13-bit, 0.0625 °C resolution |
+| **VCNL4200** Proximity & ALS | I²C `0x51` | `exp.prox_sensor` | 16-bit proximity & ambient light |
+| **PAC1944** Quad Power Monitor | I²C `0x10` | `exp.power_monitor.read_rails()` | Exact DS50003716B sense resistors (`51 / 0.075 / 0.050 / 0.220 Ω`) |
+| **AT24CM02** 2 Mb EEPROM | I²C `0x54–0x57` | `exp.eeprom` (`read`, `write_page`) | Full 18-bit addressing across all 4 banks |
+| **ATECC608B** CryptoAuthentication | I²C `0x58` | `exp.crypto.read_revision()` | Presence + `INFO` revision query |
+| **MCP4821** 12-bit SPI DAC + Speaker Amp | SPI + CS | `exp.dac` (`write`, `play_tone`) | Drives Explorer Class-D speaker amp |
+| **WS2812B** 8× Addressable RGB Strip | GPIO (`neopixel_write`) | `exp.neopixels` (`WS2812Strip`) | Remappable GPIO pin |
+| **Discrete RGB LED** | 3× PWM / GPIO | `exp.rgb_led` (`RGBLED`) | Auto-uses `pwmio` if available, else `digitalio` |
+| **Potentiometer** | ADC (`analogio`) | `exp.read_pot_volts()` | Remappable ADC pin (e.g. `board.A0`) |
+| **Microphone** (`MCP6022` amp) | ADC (`analogio`) | `exp.mic.read_peak_to_peak()` | Remappable ADC pin |
+| **microSD Card Slot** | SPI + CS (`sdcardio`) | `exp.mount_sd(cs_pin)` | Mounts FAT microSD at `/sd` |
+| **Built-In Dashboard** | All detected I²C | `exp.demo()` / `exp.probe_summary()` | Ready-to-run Explorer demo loop |
 
 ## Verified Pinouts
 
@@ -73,36 +73,35 @@ Both firmware builds were booted and exercised end-to-end against simulated `ATS
 ### PIC32CM JH01 Curiosity Nano+ Touch (`EV29G58A`, DS70005552C)
 - **Console UART (nEDBG VCOM):** `SERCOM1` — `PA00` (TX) / `PA01` (RX)
 - **I²C (Explorer COM):** `SERCOM0` — `PA08` (SDA) / `PA09` (SCL) (2.2 kΩ on-board pull-ups)
-- **SPI (Explorer COM):** `SERCOM2` — `PA12` (MOSI) / `PA13` (SCK) / `PA15` (MISO)
+- **SPI (Explorer COM):** `SERCOM2` — `PA12` (MOSI) / `PA13` (SCK) / `PA15` (MISO), `PA14` (`CS1`)
 - **User LED0 / SW0:** `PA19` (active-low) / `PA27` (active-low, pull-up)
+- **Full 48-pin Edge Connector:** Exposed via `cnano_header` (`A0–A2`, `PWM1–PWM3`, `CS1–CS3`, `INT1–INT3`, `RST1–RST3`, `TX`/`RX`, `UART2_TX`/`RX`, `CAN_TX`/`RX`, `LIN_TX`/`RX`/`EN`, `TOUCH_BTN`/`SHIELD`, `PA00–PB23`)
 
 ## Building From Source
 
 ### SAM E51 (`ports/atmel-samd`)
-Copy `board/microchip_same51_curiosity_nano/` into `circuitpython/ports/atmel-samd/boards/` and run:
+Copy `board/microchip_same51_curiosity_nano/` (with `lib/curiosity_nano_explorer.py` inside its `frozen/` folder) into `circuitpython/ports/atmel-samd/boards/` and run:
 ```bash
 cd circuitpython/ports/atmel-samd
-# Direct nEDBG 0x00000000 image (no UF2 bootloader)
 make BOARD=microchip_same51_curiosity_nano NO_BOOTLOADER=1 -j$(nproc)
-# Or UF2 bootloader image (0x00004000)
-make BOARD=microchip_same51_curiosity_nano -j$(nproc)
 ```
 
-### PIC32CM JH01 (`ports/zephyr-cp`)
-Zero C patches to CircuitPython or Zephyr are required:
-1. Copy `board/zephyr-cp/microchip_pic32cm_jh01_cnano/` into `circuitpython/ports/zephyr-cp/boards/microchip/pic32cm_jh01_cnano/`.
-2. Append one line to `circuitpython/ports/zephyr-cp/boards/board_aliases.cmake`:
+### PIC32CM JH01 (`ports/zephyr-cp`) + Explorer Shield
+1. Copy `board/zephyr-cp/microchip_pic32cm_jh01_cnano/` into `circuitpython/ports/zephyr-cp/boards/microchip/pic32cm_jh01_cnano/` and place `lib/curiosity_nano_explorer.py` in its `frozen/` folder.
+2. Copy `board/zephyr-cp/dts/bindings/microchip-curiosity-nano-header.yaml` into `circuitpython/ports/zephyr-cp/dts/bindings/`.
+3. *(Optional)* Copy `board/zephyr-cp/shields/microchip_curiosity_nano_explorer/` into your Zephyr shields directory to attach Explorer via `SHIELD=microchip_curiosity_nano_explorer`.
+4. Apply [`board/zephyr-cp/frozen_mpy.patch`](board/zephyr-cp/frozen_mpy.patch) to enable `FROZEN_MPY_FILES` in `ports/zephyr-cp/cptools/build_circuitpython.py`.
+5. Append one line to `circuitpython/ports/zephyr-cp/boards/board_aliases.cmake`:
    ```cmake
    cp_board_alias(microchip_pic32cm_jh01_cnano pic32cm_jh01_cnano)
    ```
-3. Ensure `hal_microchip` is enabled in `circuitpython/ports/zephyr-cp/zephyr-config/west.yml` and run `west update`.
-4. Build:
+6. Ensure `hal_microchip` is enabled in `circuitpython/ports/zephyr-cp/zephyr-config/west.yml`, run `west update`, and build:
    ```bash
    cd circuitpython/ports/zephyr-cp
    make BOARD=microchip_pic32cm_jh01_cnano -j$(nproc)
    ```
 
-See [`REUSE_ARCHITECTURE.md`](REUSE_ARCHITECTURE.md) for how this same `ports/zephyr-cp` blueprint scales across `PIC32CM`, `PIC32CK`, and `PIC32CZ` Curiosity Nano boards.
+See [`REUSE_ARCHITECTURE.md`](REUSE_ARCHITECTURE.md) for the multi-SKU reuse breakdown across `SAM`, `PIC32CM`, `PIC32CK`, and `PIC32CZ`.
 
 ## License
 

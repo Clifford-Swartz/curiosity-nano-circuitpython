@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * CircuitPython (zephyr-cp) devicetree overlay for Microchip
- * PIC32CM JH01 Curiosity Nano+ Touch (EV29G58A / PIC32CM5164JH01048).
+ * PIC32CM JH01 Curiosity Nano+ Touch (EV29G58A / PIC32CM5164JH01048)
+ * + Curiosity Nano Explorer (EV58G97A).
  *
  * Pinout verified against Microchip DS70005552C p.20 schematic:
  *   - nEDBG VCOM Console : SERCOM1 PA00 (TX) / PA01 (RX)  [base DTS]
@@ -12,6 +13,7 @@
  *   - Curiosity Nano SPI : SERCOM2 PA12 (MOSI) / PA13 (SCK) / PA15 (MISO)
  *   - User LED0          : PA19 (active-low)               [base DTS]
  *   - User SW0           : PA27 (active-low, pull-up)      [base DTS]
+ *   - Full 48-pin CNANO edge connector exposed via cnano_header
  */
 
 /* No app.overlay because PIC32CM5164JH01048 has no USB device peripheral. */
@@ -19,6 +21,49 @@
 / {
 	chosen {
 		zephyr,code-partition = &code_partition;
+	};
+
+	/* Curiosity Nano standard edge connector (DS70005552C p.20) */
+	cnano_header: cnano-header {
+		compatible = "microchip-curiosity-nano-header";
+		#gpio-cells = <2>;
+		gpio-map-mask = <0xffffffff 0xffffffc0>;
+		gpio-map-pass-thru = <0 0x3f>;
+		gpio-map =
+			<0  0 &porta  0 0>,  /* CDC_TX / PA00 */
+			<1  0 &porta  1 0>,  /* CDC_RX / PA01 */
+			<2  0 &porta  2 0>,  /* A0 / ADC0 / PA02 */
+			<3  0 &porta  3 0>,  /* A1 / ADC1 / PA03 */
+			<4  0 &portb  8 0>,  /* A2 / ADC2 / PB08 */
+			<5  0 &porta  4 0>,  /* PWM1 / PA04 */
+			<6  0 &porta  5 0>,  /* PWM2 / PA05 */
+			<7  0 &porta  6 0>,  /* PWM3 / PA06 */
+			<8  0 &porta  8 0>,  /* SDA / PA08 */
+			<9  0 &porta  9 0>,  /* SCL / PA09 */
+			<10 0 &porta 12 0>,  /* MOSI / PA12 */
+			<11 0 &porta 13 0>,  /* SCK / PA13 */
+			<12 0 &porta 14 0>,  /* CS1 / CS / PA14 */
+			<13 0 &porta 15 0>,  /* MISO / PA15 */
+			<14 0 &portb 10 0>,  /* TX / UART1_TX / PB10 */
+			<15 0 &portb 11 0>,  /* RX / UART1_RX / PB11 */
+			<16 0 &porta 22 0>,  /* UART2_TX / PA22 */
+			<17 0 &porta 23 0>,  /* UART2_RX / PA23 */
+			<18 0 &portb  9 0>,  /* INT1 / PB09 */
+			<19 0 &porta 24 0>,  /* INT2 / PA24 */
+			<20 0 &porta 10 0>,  /* INT3 / PA10 */
+			<21 0 &porta  7 0>,  /* RST1 / PA07 */
+			<22 0 &porta 21 0>,  /* RST2 / PA21 */
+			<23 0 &porta 20 0>,  /* RST3 / PA20 */
+			<24 0 &porta 25 0>,  /* CS2 / PA25 */
+			<25 0 &porta 11 0>,  /* CS3 / PA11 */
+			<26 0 &portb 22 0>,  /* CAN_TX / PB22 */
+			<27 0 &portb 23 0>,  /* CAN_RX / PB23 */
+			<28 0 &porta 16 0>,  /* LIN_TX / PA16 */
+			<29 0 &porta 17 0>,  /* LIN_RX / PA17 */
+			<30 0 &porta 18 0>,  /* LIN_EN / PA18 */
+			<31 0 &portb  2 0>,  /* TOUCH_BTN / PB02 */
+			<32 0 &portb  3 0>,  /* TOUCH_SHIELD / PB03 */
+			<33 0 &porta 28 0>;  /* PA28 */
 	};
 };
 
@@ -102,7 +147,7 @@
 	status = "okay";
 };
 
-/* Curiosity Nano Standard SPI bus (Explorer DAC, mikroBUS) */
+/* Curiosity Nano Standard SPI bus (Explorer DAC, microSD, mikroBUS) */
 &sercom2 {
 	compatible = "microchip,sercom-g1-spi";
 	#address-cells = <1>;

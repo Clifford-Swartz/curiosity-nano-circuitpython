@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Clifford Swartz
+# SPDX-License-Identifier: MIT
+
+description: |
+    Microchip Curiosity Nano 48-pin standard edge connector.
+    Pin names are mapped per board via [connectors.cnano_header] in circuitpython.toml.
+
+compatible: "microchip-curiosity-nano-header"
+
+include: [gpio-nexus.yaml, base.yaml]

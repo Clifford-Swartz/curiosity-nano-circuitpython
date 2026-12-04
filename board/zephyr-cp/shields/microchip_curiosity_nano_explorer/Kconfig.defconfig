@@ -1,0 +1,15 @@
+# Copyright (c) 2026 Clifford Swartz
+# SPDX-License-Identifier: Apache-2.0
+
+if SHIELD_MICROCHIP_CURIOSITY_NANO_EXPLORER
+
+config I2C
+	default y
+
+config SPI
+	default y
+
+config GPIO
+	default y
+
+endif # SHIELD_MICROCHIP_CURIOSITY_NANO_EXPLORER

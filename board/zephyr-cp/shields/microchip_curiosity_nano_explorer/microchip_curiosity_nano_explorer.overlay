@@ -1,0 +1,27 @@
+/*
+ * Copyright (c) 2026 Clifford Swartz
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Zephyr shield overlay for Microchip Curiosity Nano Explorer (EV58G97A, DS50003716B).
+ *
+ * Attach to any Microchip Curiosity Nano board that exposes a Curiosity Nano I2C/SPI bus:
+ *   make BOARD=microchip_pic32cm_jh01_cnano SHIELD=microchip_curiosity_nano_explorer
+ *
+ * On-board Explorer I2C peripherals (all driven at runtime by the frozen
+ * `curiosity_nano_explorer` CircuitPython module via `board.I2C()`):
+ *   - 0x10       : PAC1944 quad power monitor
+ *   - 0x1C       : MCP9808 temperature sensor
+ *   - 0x24       : MCP23008 #2 (5-way joystick + 3 buttons / MTCH1030 touch)
+ *   - 0x25       : MCP23008 #1 (8x yellow LED row)
+ *   - 0x3D / 0x3C: SSD1306 128x64 OLED display
+ *   - 0x51       : VCNL4200 proximity + ambient light sensor
+ *   - 0x54..0x57 : AT24CM02 2 Mb EEPROM
+ *   - 0x58       : ATECC608B CryptoAuthentication secure element
+ */
+
+/ {
+	curiosity_nano_explorer: curiosity-nano-explorer {
+		compatible = "vnd,microchip-curiosity-nano-explorer";
+		label = "Microchip Curiosity Nano Explorer (EV58G97A)";
+	};
+};
