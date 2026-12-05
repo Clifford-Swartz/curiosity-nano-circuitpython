@@ -4,8 +4,8 @@ Turnkey **CircuitPython 11** firmware images for two Microchip 32-bit Curiosity 
 
 | Board | MCU | Core / Memory | CircuitPython Port | Flash Used | Free Python Heap (After Explorer Init) | Flashable Binary (Explorer Built-In) |
 |---|---|---|---|---|---|---|
-| **SAM E51 Curiosity Nano** (`EV76S68A`) | `ATSAME51J20A` | Cortex-M4F @ 120 MHz · 1 MB / 256 KB | `ports/atmel-samd` | 568.3 KB / 760 KB (+ 256 KB `CIRCUITPY`) | **205.4 KB** | [`circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) |
-| **PIC32CM JH01 Curiosity Nano+ Touch** (`EV29G58A`) | `PIC32CM5164JH01048` | Cortex-M0+ @ 48 MHz · 512 KB / 64 KB | `ports/zephyr-cp` | 294.5 KB / 448 KB (+ 64 KB `CIRCUITPY`) | **30.5 KB** | [`circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex) |
+| **SAM E51 Curiosity Nano** (`EV76S68A`) | `ATSAME51J20A` | Cortex-M4F @ 120 MHz · 1 MB / 256 KB | `ports/atmel-samd` | 568.5 KB / 760 KB (+ 256 KB `CIRCUITPY`) | **205.8 KB** | [`circuitpython-same51-cnano-nedbg.hex`](dist/circuitpython-same51-cnano-nedbg.hex) |
+| **PIC32CM JH01 Curiosity Nano+ Touch** (`EV29G58A`) | `PIC32CM5164JH01048` | Cortex-M0+ @ 48 MHz · 512 KB / 64 KB | `ports/zephyr-cp` | 299.5 KB / 448 KB (+ 64 KB `CIRCUITPY`) | **30.8 KB** | [`circuitpython-pic32cm-jh01-cnano.hex`](dist/circuitpython-pic32cm-jh01-cnano.hex) |
 
 Both firmwares:
 - Boot directly from `0x00000000` (drag-and-drop `.hex` onto the stock `CURIOSITY` nEDBG mass-storage drive).
@@ -15,7 +15,9 @@ Both firmwares:
 
 ## Live Simulated Hardware Verification
 
-Both firmware images were booted fresh (zero files uploaded) against simulated `ATSAME51J20A` and `PIC32CM5164JH01048` hardware with virtual Explorer I²C peripherals (`MCP9808` live thermal injection, `AT24CM02` EEPROM R/W, and `SSD1306` 128×64 OLED framebuffer capture):
+Both firmware images were booted fresh (zero files uploaded) and cross-verified across simulated `ATSAME51J20A` and `PIC32CM5164JH01048` hardware (QEMU and Renode):
+- **I²C Explorer peripherals:** `MCP9808` live thermal reads, `AT24CM02` 2 Mb EEPROM R/W, and `SSD1306` 128×64 OLED framebuffer captures on both boards.
+- **ADC, SPI, GPIO & FATFS on `PIC32CM JH01`:** `analogio.AnalogIn` (`board.A0` potentiometer `1.650 V → 2.970 V`, `board.A1` `2.475 V`), `SERCOM2` SPI (`MCP4821` DAC + `CS1`), `LED0`/`SW0`, and internal 64 KB `CIRCUITPY` FATFS verified across both QEMU and Renode.
 
 | SAM E51 (`EV76S68A` · `ports/atmel-samd`) | PIC32CM JH01 (`EV29G58A` · `ports/zephyr-cp`) |
 |---|---|
@@ -89,8 +91,8 @@ make BOARD=microchip_same51_curiosity_nano NO_BOOTLOADER=1 -j$(nproc)
 ### PIC32CM JH01 (`ports/zephyr-cp`) + Explorer Shield
 1. Copy `board/zephyr-cp/microchip_pic32cm_jh01_cnano/` into `circuitpython/ports/zephyr-cp/boards/microchip/pic32cm_jh01_cnano/` and place `lib/curiosity_nano_explorer.py` in its `frozen/` folder.
 2. Copy `board/zephyr-cp/dts/bindings/microchip-curiosity-nano-header.yaml` into `circuitpython/ports/zephyr-cp/dts/bindings/`.
-3. *(Optional)* Copy `board/zephyr-cp/shields/microchip_curiosity_nano_explorer/` into your Zephyr shields directory to attach Explorer via `SHIELD=microchip_curiosity_nano_explorer`.
-4. Apply [`board/zephyr-cp/frozen_mpy.patch`](board/zephyr-cp/frozen_mpy.patch) to enable `FROZEN_MPY_FILES` in `ports/zephyr-cp/cptools/build_circuitpython.py`.
+3. Copy `board/zephyr-cp/shields/microchip_curiosity_nano_explorer/` into `circuitpython/ports/zephyr-cp/zephyr/boards/shields/`.
+4. Apply [`board/zephyr-cp/frozen_mpy.patch`](board/zephyr-cp/frozen_mpy.patch) (frozen `.mpy` ROM modules) and [`board/zephyr-cp/microchip_adc.patch`](board/zephyr-cp/microchip_adc.patch) (`microchip,adc-g1` `analogio` support).
 5. Append one line to `circuitpython/ports/zephyr-cp/boards/board_aliases.cmake`:
    ```cmake
    cp_board_alias(microchip_pic32cm_jh01_cnano pic32cm_jh01_cnano)
@@ -98,7 +100,7 @@ make BOARD=microchip_same51_curiosity_nano NO_BOOTLOADER=1 -j$(nproc)
 6. Ensure `hal_microchip` is enabled in `circuitpython/ports/zephyr-cp/zephyr-config/west.yml`, run `west update`, and build:
    ```bash
    cd circuitpython/ports/zephyr-cp
-   make BOARD=microchip_pic32cm_jh01_cnano -j$(nproc)
+   make BOARD=microchip_pic32cm_jh01_cnano SHIELD=microchip_curiosity_nano_explorer -j$(nproc)
    ```
 
 See [`REUSE_ARCHITECTURE.md`](REUSE_ARCHITECTURE.md) for the multi-SKU reuse breakdown across `SAM`, `PIC32CM`, `PIC32CK`, and `PIC32CZ`.

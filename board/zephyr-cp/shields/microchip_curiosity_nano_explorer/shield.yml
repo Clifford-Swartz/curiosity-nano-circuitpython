@@ -1,0 +1,8 @@
+shield:
+  name: microchip_curiosity_nano_explorer
+  full_name: Microchip Curiosity Nano Explorer (EV58G97A)
+  vendor: microchip
+  supported_features:
+    - i2c
+    - spi
+    - gpio

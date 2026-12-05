@@ -1,0 +1,95 @@
+diff --git a/ports/zephyr-cp/common-hal/analogio/AnalogIn.c b/ports/zephyr-cp/common-hal/analogio/AnalogIn.c
+index 70f279624..a3a9e2607 100644
+--- a/ports/zephyr-cp/common-hal/analogio/AnalogIn.c
++++ b/ports/zephyr-cp/common-hal/analogio/AnalogIn.c
+@@ -15,6 +15,54 @@
+ #include "bindings/zephyr_kernel/__init__.h"
+ #include "py/runtime.h"
+ 
++#if DT_HAS_COMPAT_STATUS_OKAY(microchip_adc_g1)
++#include <zephyr/drivers/gpio.h>
++static int mchp_adc_g1_resolve_pin(const mcu_pin_obj_t *pin, const struct device **adc,
++    uint8_t *channel, uint8_t *input) {
++    const struct device *port = NULL;
++    gpio_pin_t num = 0;
++    int ret = iobroker_gpio_allocate(pin->package_pin, &port, &num);
++    if (ret < 0) {
++        return ret;
++    }
++    (void)iobroker_gpio_release(port, num);
++    int ain = -1;
++    #if DT_NODE_EXISTS(DT_NODELABEL(porta))
++    if (port == DEVICE_DT_GET(DT_NODELABEL(porta))) {
++        switch (num) {
++            case 2:  ain = 0; break;  /* PA02 / A0 */
++            case 3:  ain = 1; break;  /* PA03 / A1 */
++            case 4:  ain = 4; break;  /* PA04 / PWM1 */
++            case 5:  ain = 5; break;  /* PA05 / PWM2 */
++            case 6:  ain = 6; break;  /* PA06 / PWM3 */
++            case 7:  ain = 7; break;  /* PA07 / RST1 */
++            case 8:  ain = 8; break;  /* PA08 */
++            case 9:  ain = 9; break;  /* PA09 */
++            case 10: ain = 10; break; /* PA10 */
++            case 11: ain = 11; break; /* PA11 */
++            default: break;
++        }
++    }
++    #endif
++    #if DT_NODE_EXISTS(DT_NODELABEL(portb))
++    if (ain < 0 && port == DEVICE_DT_GET(DT_NODELABEL(portb))) {
++        switch (num) {
++            case 8: ain = 2; break;   /* PB08 / A2 */
++            case 9: ain = 3; break;   /* PB09 / INT1 */
++            default: break;
++        }
++    }
++    #endif
++    if (ain < 0) {
++        return -EINVAL;
++    }
++    *adc = DEVICE_DT_GET(DT_COMPAT_GET_ANY_STATUS_OKAY(microchip_adc_g1));
++    *channel = (uint8_t)ain;
++    *input = (uint8_t)ain;
++    return 0;
++}
++#endif
++
+ // Zephyr has no API to query an ADC's native resolution: adc_sequence.resolution
+ // is set by the caller and drivers reject values they can't meet (from probe
+ // time, before any conversion starts). Ask the driver for the highest
+@@ -47,6 +95,11 @@ void common_hal_analogio_analogin_construct(analogio_analogin_obj_t *self, const
+     uint8_t channel;
+     uint8_t input;
+     int res = iobroker_adc_allocate(pin->package_pin, &adc, &channel, &input);
++    #if DT_HAS_COMPAT_STATUS_OKAY(microchip_adc_g1)
++    if (res == -ENOSYS) {
++        res = mchp_adc_g1_resolve_pin(pin, &adc, &channel, &input);
++    }
++    #endif
+     if (res == -ENOSYS) {
+         mp_raise_NotImplementedError_varg(MP_ERROR_TEXT("%q"), MP_QSTR_AnalogIn);
+     }
+@@ -68,7 +121,11 @@ void common_hal_analogio_analogin_construct(analogio_analogin_obj_t *self, const
+     // INTVCC1, RP2040's VREF pin, STM32/Espressif's supply-referenced
+     // ranges): full scale is VDD/VDDA, so a full-rail input reads 65535.
+     struct adc_channel_cfg channel_cfg = {
++        #if DT_HAS_COMPAT_STATUS_OKAY(microchip_adc_g1)
++        .acquisition_time = ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 10),
++        #else
+         .acquisition_time = ADC_ACQ_TIME_DEFAULT,
++        #endif
+         .channel_id = channel,
+     };
+     #ifdef CONFIG_ADC_CONFIGURABLE_INPUTS
+diff --git a/ports/zephyr-cp/cptools/zephyr2cp.py b/ports/zephyr-cp/cptools/zephyr2cp.py
+index e009510eb..86fb6794f 100644
+--- a/ports/zephyr-cp/cptools/zephyr2cp.py
++++ b/ports/zephyr-cp/cptools/zephyr2cp.py
+@@ -65,6 +65,7 @@ BUSIO_CLASSES = {"serial": "UART", "i2c": "I2C", "spi": "SPI"}
+ # pad is fixed per SoC) and the emulated devices.
+ ANALOG_COMPAT = {
+     "nordic_nrf_saadc": "adc",
++    "microchip_adc_g1": "adc",
+     "zephyr_adc_emul": "adc",
+     "vnd_dac": "dac",
+     "renesas_ra_dac": "dac",

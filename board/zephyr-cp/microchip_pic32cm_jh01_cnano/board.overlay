@@ -133,6 +133,12 @@
 			gclkperiph-src = "gclk0";
 			gclkperiph-en = <1>;
 		};
+
+		adc0 {
+			subsystem = <CLOCK_MCHP_GCLKPERIPH_ID_ADC0>;
+			gclkperiph-src = "gclk0";
+			gclkperiph-en = <1>;
+		};
 	};
 };
 
@@ -156,5 +162,13 @@
 	dopo = <0>; /* PAD0 = PA12 MOSI, PAD1 = PA13 SCK */
 	pinctrl-0 = <&sercom2_spi_default>;
 	pinctrl-names = "default";
+	status = "okay";
+};
+
+/* Curiosity Nano Analog Inputs (A0=PA02/AIN0, A1=PA03/AIN1, A2=PB08/AIN2 for Explorer Pot/Mic) */
+&adc0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	prescaler = <4>;
 	status = "okay";
 };

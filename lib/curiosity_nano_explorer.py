@@ -287,8 +287,28 @@ class ATECC608B:
         self._i2c = i2c
         self.address = address
 
+    def wake(self):
+        """Issue DS40002227A I2C wake pulse (SDA low >= 60 us) + tWHI delay and read wake token."""
+        wake_rsp = bytearray(4)
+        while not self._i2c.try_lock():
+            pass
+        try:
+            try:
+                self._i2c.writeto(0x00, b"\x00")
+            except OSError:
+                pass  # Address 0x00 is a wake strobe and intentionally NACKs
+            time.sleep(0.002)
+            try:
+                self._i2c.readfrom_into(self.address, wake_rsp)
+            except OSError:
+                pass
+        finally:
+            self._i2c.unlock()
+        return bytes(wake_rsp)
+
     def read_revision(self):
-        """Send INFO(Revision) command (0x30) and return 4-byte revision or None."""
+        """Wake ATECC608B, send INFO(Revision) command (0x30), and return 4-byte revision or None."""
+        self.wake()
         # Packet: word_addr=0x03, count=0x07, opcode=0x30, param1=0x00, param2=0x0000, crc=0x03 0x5D
         cmd = bytes((0x03, 0x07, 0x30, 0x00, 0x00, 0x00, 0x03, 0x5D))
         rsp = bytearray(7)
